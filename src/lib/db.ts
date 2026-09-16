@@ -4,7 +4,9 @@ import Database from "better-sqlite3";
 import { seed } from "./seed";
 import type { Booking, SeatInfo, Trip, User } from "./types";
 
-const dbPath = path.join(process.cwd(), "data", "bookingbus.db");
+const dbPath = process.env.DB_PATH
+  ? path.resolve(process.env.DB_PATH)
+  : path.join(process.cwd(), "data", "bookingbus.db");
 
 const SEED_VERSION = 2;
 
