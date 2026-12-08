@@ -31,12 +31,20 @@ export interface Trip {
   boardingPoints: string[];
   droppingPoints: string[];
   isAc: boolean;
+  /** Cross-border route (origin and destination in different countries). */
+  international: boolean;
 }
 
 export interface SeatInfo {
   number: number;
   booked: boolean;
   gender?: string | null;
+}
+
+export interface PassengerInfo {
+  name: string;
+  gender?: string | null;
+  idNumber?: string | null;
 }
 
 export interface Booking {
@@ -49,6 +57,7 @@ export interface Booking {
   passengerAge?: number | null;
   passengerGender?: string | null;
   passengerIdNumber?: string | null;
+  passengers?: PassengerInfo[] | null;
   boardingPoint: string;
   droppingPoint: string;
   seats: string[];
@@ -57,6 +66,10 @@ export interface Booking {
   taxes: number;
   total: number;
   status: string;
+  paymentStatus: string;
+  paymentReference?: string | null;
+  paymentExpiresAt?: number | null;
+  payerAccount?: string | null;
   paymentMethod: string;
   createdAt: string;
   operatorName?: string;
@@ -73,4 +86,6 @@ export interface User {
   name: string;
   email: string;
   phone?: string | null;
+  avatarUrl?: string | null;
+  provider?: string;
 }

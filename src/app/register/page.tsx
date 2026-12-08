@@ -4,12 +4,13 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/components/LanguageProvider";
+import SocialAuth from "@/components/SocialAuth";
 
 function RegisterForm() {
   const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/account";
+  const next = params.get("next") ?? "/bookings";
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -76,6 +77,8 @@ function RegisterForm() {
           {t("auth.login")}
         </Link>
       </p>
+
+      <SocialAuth next={next} />
     </div>
   );
 }

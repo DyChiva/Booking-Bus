@@ -7,7 +7,11 @@ export async function generateMetadata(): Promise<Metadata> {
   const lang = await getServerLang();
   return {
     title:
-      lang === "km" ? "បញ្ជាក់ការកក់ | GreenBus" : "Checkout | GreenBus",
+      lang === "km"
+        ? "បញ្ជាក់ការកក់ | cambobus"
+        : lang === "zh"
+          ? "确认您的预订 | cambobus"
+          : "Checkout | cambobus",
   };
 }
 

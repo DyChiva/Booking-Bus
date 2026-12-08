@@ -1,111 +1,185 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import SearchCard from "@/components/SearchCard";
-import { CheckIcon, StarIcon } from "@/components/icons";
+import ServiceTabs from "@/components/ServiceTabs";
 import { getServerT } from "@/lib/i18nServer";
 
 export default async function HomePage() {
   const { t, messages } = await getServerT();
 
-  const steps = messages.home.steps;
-  const features = messages.home.features;
   const faqs = messages.home.faqs;
-  const operators = [
-    "Virak Buntham Express",
-    "Giant Ibis",
-    "Mekong Express",
-    "Capital Tour",
-    "Phnom Penh Sorya",
-    "Larryta Express",
-    "Golden Star Transport",
-    "Asia Van Transfer",
+  const places = [
+    {
+      tag: "Siem Reap",
+      title: "Angkor Wat",
+      desc: "Watch sunrise over the world's largest temple complex.",
+      image: "https://images.unsplash.com/photo-1780821652387-e37c596f1fbd?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Sihanoukville",
+      title: "Koh Rong",
+      desc: "Powder-white sand, turquoise bays and glowing plankton.",
+      image: "https://images.unsplash.com/photo-1657027538728-0d4db32d87da?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Kampong Speu",
+      title: "Kirirom",
+      desc: "Pine forests, waterfalls and cool mountain air.",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e1/1_Kirirom_nation_park_21-11-2010_-_panoramio.jpg/1280px-1_Kirirom_nation_park_21-11-2010_-_panoramio.jpg",
+    },
+    {
+      tag: "Kampong Thom",
+      title: "Tonlé Sap",
+      desc: "Float through stilt-house villages on Southeast Asia's great lake.",
+      image: "https://images.unsplash.com/photo-1704103259506-6c0ca4d6dca4?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Kampot",
+      title: "Kampot Riverside",
+      desc: "Slow evenings along the river, pepper farms and French shophouses.",
+      image: "https://images.unsplash.com/photo-1786954431605-f97ecd5ae5ae?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Battambang",
+      title: "Bamboo Train",
+      desc: "Ride the bamboo railway through paddy fields and past villages.",
+      image: "https://images.unsplash.com/photo-1488261171523-da9009b24bdc?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Kep",
+      title: "Kep Crab Market",
+      desc: "Fresh blue crabs at sunset on Cambodia's seaside riviera.",
+      image: "https://images.unsplash.com/photo-1579457870306-d0a167f5c1c4?w=800&q=70&auto=format&fit=crop",
+    },
+    {
+      tag: "Banlung",
+      title: "Yeak Laom",
+      desc: "Swim in a volcanic crater lake ringed by hill-tribe jungle.",
+      image: "https://upload.wikimedia.org/wikipedia/commons/thumb/c/cc/Yak_Loum.jpg/1280px-Yak_Loum.jpg",
+    },
+  ];
+
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  const countries = [
+    {
+      tag: "Vietnam",
+      title: "Ho Chi Minh City",
+      desc: "Neon energy, French colonial charm and Banh Mi on every corner.",
+      image: "https://picsum.photos/seed/hochiminh/800/600",
+    },
+    {
+      tag: "Vietnam",
+      title: "Hanoi",
+      desc: "Padded lakes, ancient Old Quarter and pho you will dream about.",
+      image: "https://picsum.photos/seed/hanoi/800/600",
+    },
+    {
+      tag: "Laos",
+      title: "Vientiane",
+      desc: "Laid-back capital where golden stupas meet the Mekong breeze.",
+      image: "https://picsum.photos/seed/vientiane/800/600",
+    },
+    {
+      tag: "Laos",
+      title: "Luang Prabang",
+      desc: "Temple-lined streets, waterfalls and the ancient royal city.",
+      image: "https://picsum.photos/seed/luangprabang/800/600",
+    },
   ];
 
   return (
     <>
       {/* Hero */}
-      <section className="border-b border-line bg-canvas">
-        <div className="relative mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-20">
-          <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold leading-tight tracking-tight text-ink sm:text-6xl">
+      <section className="relative border-b border-line">
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-cover bg-center bg-[url('/images/background.jpeg')]"
+        />
+        <div aria-hidden="true" className="absolute inset-0 bg-ink/60" />
+        <div className="relative mx-auto max-w-7xl px-4 pb-20 pt-16 text-center sm:pt-20">
+          <h1 className="mx-auto mt-6 max-w-6xl text-4xl font-extrabold leading-tight tracking-tight text-white drop-shadow-sm sm:text-6xl">
             {t("home.hero.title")}
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-ink-soft sm:text-lg">
+          {/* <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-white/85 drop-shadow-sm sm:text-lg">
             {t("home.hero.subtitle")}
-          </p>
-          <div className="mt-10">
+          </p> */}
+          <div className="mt-10 mx-auto max-w-7xl">
+            <div className="mb-4 lg:hidden">
+              <Suspense fallback={null}>
+                <ServiceTabs />
+              </Suspense>
+            </div>
             <Suspense fallback={null}>
               <SearchCard />
             </Suspense>
           </div>
-          <p className="mt-8 flex items-center justify-center gap-2 text-sm text-ink-soft">
-            <CheckIcon className="h-4 w-4 text-brand" />
+          {/* <p className="mt-8 flex items-center justify-center gap-2 text-sm text-white/80">
+            <CheckIcon className="h-4 w-4 text-gold" />
             {t("home.hero.trustTickets")}
-          </p>
+          </p> */}
         </div>
       </section>
 
-      {/* How it works */}
+      {/* Explore Cambodia */}
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <h2 className="text-center text-3xl font-bold text-ink">{t("home.stepsTitle")}</h2>
+        <h2 className="text-center text-3xl font-bold text-ink">{t("home.exploreTitle")}</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-ink-soft">{t("home.exploreSub")}</p>
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {steps.map((s, i) => (
-            <div key={s.title} className="rb-card p-7 text-center transition-transform duration-200 hover:-translate-y-1 hover:shadow-lift">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-brand text-lg font-bold text-white shadow-sm">
-                {i + 1}
+          {places.map((p) => (
+            <Link
+              key={p.title}
+              href={`/search?from=Phnom%20Penh&to=${encodeURIComponent(p.tag)}&date=${todayStr}`}
+              className="group relative block h-80 overflow-hidden rounded-2xl bg-mist shadow-card transition-shadow duration-300 hover:shadow-lift"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={p.image}
+                alt={p.title}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5">
+                {/* <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+                  {p.tag}
+                </span> */}
+                <h3 className="mt-3 text-xl font-extrabold text-white">{p.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/85">{p.desc}</p>
               </div>
-              <h3 className="mt-4 text-lg font-bold text-ink">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-ink-soft">{s.desc}</p>
-            </div>
+            </Link>
           ))}
         </div>
       </section>
 
-      {/* Promo strip */}
-      <section className="border-y border-gold/20 bg-gold-soft">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-4 py-12 text-center sm:flex-row sm:text-left">
-          <div>
-            <p className="flex items-center justify-center gap-2 text-xl font-bold text-ink sm:justify-start">
-              <StarIcon filled className="text-gold" /> {t("home.promo.title")}
-            </p>
-            <p className="mt-1 text-[15px] text-ink-soft">{t("home.promo.subtitle")}</p>
-          </div>
-          <span className="rounded-full bg-gold px-6 py-2.5 text-sm font-bold text-white shadow-sm">
-            {t("home.promo.badge")}
-          </span>
-        </div>
-      </section>
-
-      {/* Why choose */}
+      {/* Beyond Cambodia */}
       <section className="mx-auto max-w-6xl px-4 py-20">
-        <h2 className="text-center text-3xl font-bold text-ink">{t("home.featuresTitle")}</h2>
-        <div className="mt-12 grid gap-6 sm:grid-cols-2">
-          {features.map((f) => (
-            <div key={f.title} className="rb-card flex gap-5 p-7 transition-transform duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand text-white shadow-sm">
-                <CheckIcon className="h-6 w-6" />
+        <h2 className="text-center text-3xl font-bold text-ink">{t("home.exploreCountriesTitle")}</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-ink-soft">{t("home.exploreCountriesSub")}</p>
+        <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {countries.map((c) => (
+            <Link
+              key={c.title}
+              href={`/search?from=Phnom%20Penh&to=${encodeURIComponent(c.title)}&date=${todayStr}`}
+              className="group relative block h-80 overflow-hidden rounded-2xl bg-mist shadow-card transition-shadow duration-300 hover:shadow-lift"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={c.image}
+                alt={c.title}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/25 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-5">
+                <span className="inline-flex rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur-sm">
+                  {c.tag}
+                </span>
+                <h3 className="mt-3 text-xl font-extrabold text-white">{c.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-white/85">{c.desc}</p>
               </div>
-              <div>
-                <h3 className="text-lg font-bold text-ink">{f.title}</h3>
-                <p className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">{f.desc}</p>
-              </div>
-            </div>
+            </Link>
           ))}
-        </div>
-      </section>
-
-      {/* Popular operators */}
-      <section className="border-y border-line bg-mist/40 py-20">
-        <div className="mx-auto max-w-6xl px-4">
-          <h2 className="text-center text-3xl font-bold text-ink">{t("home.operatorsTitle")}</h2>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-            {operators.map((o) => (
-              <span
-                key={o}
-                className="rounded-xl border border-line bg-white px-5 py-2.5 text-[15px] font-medium text-ink-soft"
-              >
-                {o}
-              </span>
-            ))}
-          </div>
         </div>
       </section>
 

@@ -8,8 +8,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title:
       lang === "km"
-        ? "ស្វែងរកសំបុត្រឡានក្រុង | GreenBus"
-        : "Search Bus Tickets | GreenBus",
+        ? "ស្វែងរកសំបុត្រឡានក្រុង | cambobus"
+        : lang === "zh"
+          ? "搜索巴士车票 | cambobus"
+          : "Search Bus Tickets | cambobus",
   };
 }
 

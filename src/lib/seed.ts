@@ -3,7 +3,7 @@ import { addMinutes } from "./format";
 
 type Db = InstanceType<typeof Database>;
 
-const CITIES: { name: string; state?: string }[] = [
+const CITIES: { name: string; state?: string; country?: string }[] = [
   { name: "Phnom Penh", state: "Phnom Penh" },
   { name: "Siem Reap", state: "Siem Reap" },
   { name: "Sihanoukville", state: "Preah Sihanouk" },
@@ -25,6 +25,10 @@ const CITIES: { name: string; state?: string }[] = [
   { name: "Banlung", state: "Ratanakiri" },
   { name: "Kampong Chhnang", state: "Kampong Chhnang" },
   { name: "Kirirom", state: "Kampong Speu" },
+  // Cross-border destinations in neighbouring countries
+  { name: "Bangkok", state: "Bangkok", country: "Thailand" },
+  { name: "Ho Chi Minh City", state: "Ho Chi Minh", country: "Vietnam" },
+  { name: "Vientiane", state: "Vientiane Prefecture", country: "Laos" },
 ];
 
 const OPERATORS = [
@@ -84,6 +88,10 @@ const ROUTES: RouteDef[] = [
   { from: "Kampot", to: "Sihanoukville", durationMin: 120, basePrice: 4, popularity: 2 },
   { from: "Kampot", to: "Kep", durationMin: 45, basePrice: 2, popularity: 2 },
   { from: "Sihanoukville", to: "Koh Kong", durationMin: 150, basePrice: 5, popularity: 2 },
+  // Cross-border / international routes
+  { from: "Phnom Penh", to: "Bangkok", durationMin: 660, basePrice: 48, popularity: 2 },
+  { from: "Phnom Penh", to: "Ho Chi Minh City", durationMin: 360, basePrice: 25, popularity: 2 },
+  { from: "Phnom Penh", to: "Vientiane", durationMin: 1500, basePrice: 55, popularity: 1 },
 ];
 
 const POINTS: Record<string, string[]> = {
@@ -126,6 +134,9 @@ const POINTS: Record<string, string[]> = {
   Banlung: ["Banlung Bus Station", "Yeak Laom Entrance"],
   "Kampong Chhnang": ["Kampong Chhnang Station", "Kampong Chhnang Central Market"],
   Kirirom: ["Kirirom Station", "Kirirom National Park Gate"],
+  Bangkok: ["Ekkamai Bus Terminal (Eastern)", "Mo Chit 2 Bus Terminal", "Khao San Road"],
+  "Ho Chi Minh City": ["Mien Tay Bus Station", "Pham Ngu Lao Street", "Tan Son Nhat Airport South"],
+  Vientiane: ["Talat Sao (Morning Market) Bus Station", "Nam Phou Circle", "Vientiane Night Market"],
 };
 
 const BUS_TYPES: { type: string; seats: number; amenities: string[]; factor: number }[] = [
@@ -182,7 +193,9 @@ function mulberry32(a: number) {
 }
 
 export function seed(db: Db): void {
-  const insertCity = db.prepare("INSERT INTO cities (name, state) VALUES (?, ?)");
+  const insertCity = db.prepare(
+    "INSERT INTO cities (name, state, country) VALUES (?, ?, ?)"
+  );
   const insertOperator = db.prepare(
     "INSERT INTO operators (name, slug, rating, reviews) VALUES (?, ?, ?, ?)"
   );
@@ -192,12 +205,14 @@ export function seed(db: Db): void {
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
+  const operatorIds: number[] = [];
   db.transaction(() => {
     for (const c of CITIES) {
-      insertCity.run(c.name, c.state ?? null);
+      insertCity.run(c.name, c.state ?? null, c.country ?? "Cambodia");
     }
     for (const o of OPERATORS) {
-      insertOperator.run(o.name, o.slug, o.rating, o.reviews);
+      const info = insertOperator.run(o.name, o.slug, o.rating, o.reviews);
+      operatorIds.push(Number(info.lastInsertRowid));
     }
 
     const rand = mulberry32(20240913);
@@ -212,7 +227,7 @@ export function seed(db: Db): void {
         const price = Math.round(route.basePrice * busType.factor * timeFactor * premium * 100) / 100;
 
         const info = insertTrip.run(
-          Math.floor(rand() * OPERATORS.length) + 1,
+          operatorIds[Math.floor(rand() * OPERATORS.length)],
           route.from,
           route.to,
           depart,

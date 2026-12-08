@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import BookingStepper from "@/components/BookingStepper";
+import { Skeleton } from "@/components/Skeleton";
 import { CheckIcon, PrinterIcon, DownloadIcon, ArrowRightIcon } from "@/components/icons";
 import { formatCurrency, formatDate, formatDuration, formatTime } from "@/lib/format";
 import { useI18n } from "@/components/LanguageProvider";
@@ -13,19 +14,68 @@ function BookingContent({ id }: { id: string }) {
   const { t, lang } = useI18n();
   const params = useSearchParams();
   const success = params.get("success") === "1";
+  const cancelled = params.get("cancelled") === "1";
+  const demo = params.get("demo") === "1";
   const [booking, setBooking] = useState<Booking | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [simulating, setSimulating] = useState(false);
+
+  async function simulatePayment() {
+    setSimulating(true);
+    try {
+      const r = await fetch(`/api/payments/status?bookingId=${encodeURIComponent(id)}&simulate=1`);
+      const d = await r.json();
+      if (d.booking) setBooking(d.booking);
+    } catch {
+      /* surfaced by the next poll */
+    } finally {
+      setSimulating(false);
+    }
+  }
 
   useEffect(() => {
-    fetch(`/api/bookings/${id}`)
-      .then(async (r) => {
+    let disposed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
+
+    // The status endpoint also expires stale pending bookings and, for ABA,
+    // verifies the payment with PayWay's check-transaction endpoint. Poll it
+    // while the booking is still PENDING so the ticket confirms after the
+    // customer returns from the hosted checkout.
+    async function refresh() {
+      try {
+        const r = await fetch(`/api/payments/status?bookingId=${encodeURIComponent(id)}`);
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || "Booking not found");
-        return d;
-      })
-      .then((d) => setBooking(d.booking))
-      .catch((e) => setError(e.message));
+        if (disposed) return;
+        if (d.booking) setBooking(d.booking);
+        if (d.booking?.status === "PENDING" && attempts < 40) {
+          attempts += 1;
+          timer = setTimeout(refresh, 3000);
+        }
+      } catch (e) {
+        if (!disposed) setError(e instanceof Error ? e.message : "Booking not found");
+      }
+    }
+
+    refresh();
+    return () => {
+      disposed = true;
+      if (timer) clearTimeout(timer);
+    };
   }, [id]);
+
+  // PayWay sends the payer here via cancel_url if they close the checkout
+  // without paying. Release the held seats right away (a confirmed booking is
+  // left untouched by the cancel endpoint).
+  useEffect(() => {
+    if (!cancelled) return;
+    fetch("/api/payments/cancel", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bookingId: id }),
+    }).catch(() => {});
+  }, [cancelled, id]);
 
   if (error) {
     return (
@@ -46,7 +96,7 @@ function BookingContent({ id }: { id: string }) {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <BookingStepper step="confirmed" />
 
-      {success && (
+      {booking.status === "CONFIRMED" && (
         <div className="mt-8 mb-6 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-5 py-4">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-sm">
             <CheckIcon className="h-5 w-5" />
@@ -55,6 +105,35 @@ function BookingContent({ id }: { id: string }) {
             <p className="font-semibold text-emerald-800">{t("booking.confirmedTitle")}</p>
             <p className="text-xs text-emerald-700">{t("booking.confirmedBody", { email: booking.passengerEmail })}</p>
           </div>
+        </div>
+      )}
+
+      {booking.status === "PENDING" && (success || cancelled) && (
+        <div className="mt-8 mb-6 rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+          <p className="font-semibold text-amber-800">
+            {t("booking.paymentPendingTitle", { ref: booking.id })}
+          </p>
+          <p className="mt-1 text-xs text-amber-700">{t("booking.paymentPendingDesc")}</p>
+          {demo && (
+            <div className="mt-3">
+              <button
+                type="button"
+                onClick={simulatePayment}
+                disabled={simulating}
+                className="rb-btn-outline text-sm"
+              >
+                {simulating ? t("checkout.processing") : t("checkout.payPanel.simulate")}
+              </button>
+              <p className="mt-2 text-[11px] text-amber-700">{t("checkout.payPanel.demoNote")}</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {booking.status === "CANCELLED" && (
+        <div className="mt-8 mb-6 rounded-xl border border-red-200 bg-red-50 px-5 py-4">
+          <p className="font-semibold text-red-800">{t("booking.paymentFailedTitle")}</p>
+          <p className="mt-1 text-xs text-red-700">{t("booking.paymentFailedDesc")}</p>
         </div>
       )}
 
@@ -97,8 +176,13 @@ function BookingContent({ id }: { id: string }) {
           <div className="mt-6 grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl bg-mist p-4">
               <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{t("booking.passenger")}</p>
-              <p className="mt-1 font-semibold text-ink">{booking.passengerName}</p>
-              <p className="text-sm text-ink-soft">{booking.passengerEmail}</p>
+              {(booking.passengers && booking.passengers.length > 1 ? booking.passengers : [booking.passengers?.[0] ?? null]).map((p, i) => (
+                <p key={i} className="mt-1 first:mt-1 font-semibold text-ink">
+                  {p ? p.name : booking.passengerName}
+                  {booking.passengers && booking.passengers.length > 1 ? <span className="ml-2 rounded-full bg-line/70 px-2 py-0.5 text-[11px] font-semibold text-ink-soft">S{booking.seats[i] ?? i + 1}</span> : null}
+                </p>
+              ))}
+              <p className="mt-2 text-sm text-ink-soft">{booking.passengerEmail}</p>
               <p className="text-sm text-ink-soft">{booking.passengerPhone}</p>
             </div>
             <div className="rounded-xl bg-mist p-4">
@@ -128,10 +212,6 @@ function BookingContent({ id }: { id: string }) {
                 <div className="flex justify-between text-ink-soft">
                   <span>{booking.seatCount > 1 ? t("booking.baseMany", { count: booking.seatCount }) : t("booking.baseOne")}</span>
                   <span>{formatCurrency(booking.baseFare)}</span>
-                </div>
-                <div className="flex justify-between text-ink-soft">
-                  <span>{t("booking.taxesFees")}</span>
-                  <span>{formatCurrency(booking.taxes)}</span>
                 </div>
                 <div className="flex justify-between font-extrabold text-ink">
                   <span>{t("booking.total")}</span>
@@ -170,10 +250,26 @@ function BookingContent({ id }: { id: string }) {
 }
 
 export default function BookingView({ id }: { id: string }) {
-  const { t } = useI18n();
   return (
     <div className="min-h-screen bg-canvas">
-      <Suspense fallback={<div className="px-4 py-20 text-center text-ink-soft">{t("common.loading")}</div>}>
+      <Suspense
+        fallback={
+          <div className="mx-auto max-w-3xl px-4 py-10">
+            <Skeleton className="h-8 w-2/3" />
+            <div className="mt-8 space-y-5">
+              <div className="rb-card p-7">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className={i > 0 ? "mt-5 flex items-center justify-between border-t border-line pt-4" : "flex items-center justify-between"}>
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="h-4 w-40" />
+                  </div>
+                ))}
+              </div>
+              <Skeleton className="h-56 rounded-2xl" />
+            </div>
+          </div>
+        }
+      >
         <BookingContent id={id} />
       </Suspense>
     </div>

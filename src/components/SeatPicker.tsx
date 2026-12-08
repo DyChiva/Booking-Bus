@@ -1,15 +1,42 @@
 "use client";
 
+import { type ComponentType } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import SeatMap from "@/components/SeatMap";
 import BookingStepper from "@/components/BookingStepper";
-import { CalendarIcon, ClockIcon, StarIcon } from "@/components/icons";
+import { Skeleton } from "@/components/Skeleton";
+import {
+  CalendarIcon,
+  ChevronLeftIcon,
+  ClockIcon,
+  WifiIcon,
+  PlugIcon,
+  RestroomIcon,
+  SeatIcon,
+  WaterIcon,
+  BlanketIcon,
+  ScreenIcon,
+  SnowIcon,
+} from "@/components/icons";
 import { dateInput, formatCurrency, formatDate, formatDuration, formatTime } from "@/lib/format";
 import { useI18n } from "@/components/LanguageProvider";
 import type { SeatInfo, Trip } from "@/lib/types";
 
 const MAX_SEATS = 6;
+
+const AMENITY_ICONS: Record<string, ComponentType<{ className?: string }>> = {
+  Wifi: WifiIcon,
+  "USB Charging": PlugIcon,
+  Restroom: RestroomIcon,
+  "Reclining Seats": SeatIcon,
+  Blanket: BlanketIcon,
+  Water: WaterIcon,
+  Entertainment: ScreenIcon,
+  "Personal Entertainment": ScreenIcon,
+  AC: SnowIcon,
+};
 
 export default function SeatPicker({ tripId }: { tripId: number }) {
   const { t, lang } = useI18n();
@@ -51,7 +78,31 @@ export default function SeatPicker({ tripId }: { tripId: number }) {
   }
 
   if (loading) {
-    return <div className="mx-auto max-w-6xl px-4 py-20 text-center text-ink-soft">{t("seats.loading")}</div>;
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10">
+        <Skeleton className="h-5 w-64" />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_20rem]">
+          <div className="rb-card p-7">
+            <div className="mx-auto w-fit rounded-xl bg-mist px-8 py-4">
+              <Skeleton className="h-5 w-56" />
+            </div>
+            <div className="mx-auto mt-6 grid max-w-sm grid-cols-4 gap-2">
+              {[0, 1, 2, 3].map((r) => (
+                <div key={r} className="grid grid-cols-2 gap-2">
+                  {[0, 1].map((s) => (
+                    <Skeleton key={s} className="h-12 rounded-lg" />
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Skeleton className="h-40 rounded-2xl" />
+            <Skeleton className="h-28 rounded-2xl" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
   if (error || !trip) {
@@ -78,14 +129,21 @@ export default function SeatPicker({ tripId }: { tripId: number }) {
       <BookingStepper step="seats" />
 
       <div className="mt-8">
-        <h1 className="text-xl font-bold text-ink">{t("seats.title")}</h1>
+        <Link
+          href={`/search?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&date=${date}`}
+          className="inline-flex items-center gap-1 text-sm font-semibold text-ink-soft transition-colors hover:text-brand"
+        >
+          <ChevronLeftIcon className="w-4 h-4" />
+          {t("seats.backToSearch")}
+        </Link>
+        <h1 className="mt-2 text-xl font-bold text-ink">{t("seats.title")}</h1>
         <p className="mt-0.5 text-sm text-ink-soft">
           {from} → {to} · {formatDate(date, lang)}
         </p>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_370px]">
-        <SeatMap totalSeats={trip.totalSeats} booked={booked} selected={selected} onToggle={toggleSeat} />
+        <SeatMap totalSeats={trip.totalSeats} booked={booked} selected={selected} onToggle={toggleSeat} busType={trip.busType} />
 
         <aside className="h-fit lg:sticky lg:top-28">
           <div className="rb-card overflow-hidden">
@@ -94,11 +152,6 @@ export default function SeatPicker({ tripId }: { tripId: number }) {
               <p className="text-xs text-ink-soft">{t(`search.results.busTypes.${trip.busType}`)} · {trip.isAc ? t("search.results.acBus") : t("search.results.nonAcBus")}</p>
             </div>
             <div className="space-y-4 p-6 text-[15px]">
-              <div className="flex items-center gap-1 text-ink-soft">
-                <StarIcon filled className="text-gold" />
-                <span className="font-semibold text-ink">{trip.operatorRating.toFixed(1)}</span>
-                <span>{t("seats.reviews", { count: trip.operatorReviews.toLocaleString() })}</span>
-              </div>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div>
@@ -118,6 +171,21 @@ export default function SeatPicker({ tripId }: { tripId: number }) {
               <div className="flex items-center gap-1.5 text-ink-soft">
                 <CalendarIcon className="w-4 h-4 text-brand" />
                 {formatDate(date, lang)}
+              </div>
+
+              <div className="border-t border-line pt-4">
+                <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">{t("seats.amenities")}</p>
+                <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  {trip.amenities.map((a) => {
+                    const Icon = AMENITY_ICONS[a] ?? WifiIcon;
+                    return (
+                      <span key={a} className="flex items-center gap-1.5 text-sm text-ink-soft">
+                        <Icon className="h-4 w-4 text-brand" />
+                        {a}
+                      </span>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="space-y-1.5 rounded-xl bg-mist/70 p-3">

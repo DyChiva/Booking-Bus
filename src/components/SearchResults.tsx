@@ -4,10 +4,12 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import SearchCard from "@/components/SearchCard";
+import ServiceTabs from "@/components/ServiceTabs";
 import BusCard from "@/components/BusCard";
+import { Skeleton } from "@/components/Skeleton";
 import BookingStepper from "@/components/BookingStepper";
 import { ArrowRightIcon, XIcon } from "@/components/icons";
-import { dateInput, formatCurrency, formatDate, formatDuration } from "@/lib/format";
+import { dateInput, formatDate } from "@/lib/format";
 import { useI18n } from "@/components/LanguageProvider";
 import type { Trip } from "@/lib/types";
 
@@ -26,7 +28,7 @@ export default function SearchResults() {
   const from = params.get("from") ?? "";
   const to = params.get("to") ?? "";
   const date = params.get("date") ?? dateInput();
-  const returnDate = params.get("return") ?? "";
+  const returnDate = params.get("returnDate") ?? "";
 
   if (!from || !to) {
     return (
@@ -63,10 +65,8 @@ function ResultsBody({
 }) {
   const { t, lang } = useI18n();
   const [onward, setOnward] = useState<TripPayload | null>(null);
-  const [returnTrips, setReturnTrips] = useState<TripPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"onward" | "return">("onward");
   const [sort, setSort] = useState<SortKey>("departure");
   const [busTypes, setBusTypes] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number | null>(null);
@@ -91,25 +91,12 @@ function ResultsBody({
         if (!cancelled) setLoading(false);
       });
 
-    if (returnDate) {
-      fetch(`/api/search?${new URLSearchParams({ from: to, to: from, date: returnDate })}`)
-        .then(async (r) => {
-          const d = await r.json();
-          if (!r.ok) throw new Error(d.error || "Search failed");
-          return d as TripPayload;
-        })
-        .then((d) => {
-          if (!cancelled) setReturnTrips(d);
-        })
-        .catch(() => {});
-    }
-
     return () => {
       cancelled = true;
     };
-  }, [from, to, date, returnDate]);
+  }, [from, to, date]);
 
-  const current = tab === "return" && returnTrips ? returnTrips : onward;
+  const current = onward;
 
   const busTypeOptions = useMemo(() => {
     if (!current || current.trips.length === 0) return [];
@@ -157,26 +144,12 @@ function ResultsBody({
     return m;
   }, [current]);
 
-  const routeStats = useMemo(() => {
-    if (!current || current.trips.length === 0) return null;
-    const prices = current.trips.map((t) => t.price);
-    const durations = current.trips.map((t) => t.durationMin);
-    const times = current.trips.map((t) => t.departTime).sort();
-    return {
-      cheapest: Math.min(...prices),
-      avgDuration: Math.round(durations.reduce((a, b) => a + b, 0) / durations.length),
-      first: times[0],
-      last: times[times.length - 1],
-      count: current.trips.length,
-    };
-  }, [current]);
-
-  const loaded = tab === "onward" ? !!onward : !!returnTrips;
+  const loaded = !!onward;
   const total = current?.trips.length ?? 0;
   const listKey = `${sort}|${[...activeBusTypes].sort().join(",")}|${maxPrice ?? "any"}`;
 
   const filterPanel = (
-    <div className="rb-card p-6 lg:sticky lg:top-28">
+    <div className="rb-card p-5 lg:sticky lg:top-28">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-ink">{t("search.results.filters")}</h3>
         {filtersActive && (
@@ -272,53 +245,21 @@ function ResultsBody({
         </h1>
         <p className="mt-2 text-base text-ink-soft">
           {formatDate(date, lang)}
-          {returnDate ? ` · ${t("search.results.tabReturn")} ${formatDate(returnDate, lang)}` : ""}
+          {returnDate && <span> · {formatDate(returnDate, lang)}</span>}
         </p>
       </div>
 
       <div className="mt-5">
+        <div className="mb-4 lg:hidden">
+          <ServiceTabs />
+        </div>
         <SearchCard compact />
       </div>
 
-      {returnDate && (
-        <div className="mt-8 flex gap-2 border-b border-line">
-          {(["onward", "return"] as const).map((key) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={`-mb-px rounded-t-lg border-b-2 px-6 py-3 text-base font-bold transition-colors ${
-                tab === key
-                  ? "border-brand bg-white text-brand"
-                  : "border-transparent text-ink-soft hover:text-ink"
-              }`}
-            >
-              {key === "onward" ? t("search.results.tabOnward") : t("search.results.tabReturn")} (
-              {(key === "onward" ? onward?.trips.length ?? 0 : returnTrips?.trips.length ?? 0)})
-            </button>
-          ))}
-        </div>
-      )}
-
-      {routeStats && (
-        <div className="mt-6 grid grid-cols-2 gap-4 rounded-2xl border border-line bg-white p-5 md:grid-cols-4 md:p-6">
-          {[
-            { label: t("search.results.cheapest"), value: formatCurrency(routeStats.cheapest) },
-            { label: t("search.results.avgDuration"), value: formatDuration(routeStats.avgDuration) },
-            { label: t("search.results.firstLastBus"), value: `${routeStats.first} – ${routeStats.last}` },
-            { label: t("search.results.dailyServices"), value: String(routeStats.count) },
-          ].map((s, i) => (
-            <div key={s.label} className={`px-4 ${i > 0 ? "border-l border-line" : ""}`}>
-              <p className="text-xs font-bold uppercase tracking-wider text-ink-soft">{s.label}</p>
-              <p className="mt-1.5 text-lg font-extrabold text-ink">{s.value}</p>
-            </div>
-          ))}
-        </div>
-      )}
-
       <div className="mt-8 flex flex-col gap-8 lg:flex-row">
-        <aside className="hidden w-[21rem] shrink-0 lg:block">{filterPanel}</aside>
+        <aside className="hidden w-64 shrink-0 lg:block">{filterPanel}</aside>
 
-        <div className="flex-1">
+        <div className="min-w-0 flex-1">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[15px] text-ink-soft">
               {loading || !loaded
@@ -408,7 +349,26 @@ function ResultsBody({
           {!loaded && !error && (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="rb-card h-32 animate-pulse bg-mist" />
+                <div key={i} className="rb-card p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      <Skeleton className="h-12 w-12 rounded-xl" />
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-40" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                    </div>
+                    <div className="space-y-2 text-right">
+                      <Skeleton className="ml-auto h-6 w-20" />
+                      <Skeleton className="ml-auto h-8 w-24 rounded-lg" />
+                    </div>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-3">
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="h-3 w-28" />
+                    <Skeleton className="hidden h-3 w-28 sm:block" />
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -419,9 +379,9 @@ function ResultsBody({
                 <BusCard
                   key={trip.id}
                   trip={trip}
-                  date={tab === "return" ? returnDate : date}
-                  from={tab === "return" ? to : from}
-                  to={tab === "return" ? from : to}
+                  date={date}
+                  from={from}
+                  to={to}
                 />
               ))}
           </div>

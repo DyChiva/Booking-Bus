@@ -1,25 +1,19 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Noto_Sans_Khmer } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { LanguageProvider } from "@/components/LanguageProvider";
 import { getServerLang } from "@/lib/i18nServer";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-const notoKhmer = Noto_Sans_Khmer({
+// Self-hosted so builds are deterministic and don't depend on Google Fonts'
+// CDN at build time (next/font/google intermittently produced extensionless
+// URLs that broke Turbopack).
+const notoKhmer = localFont({
+  src: "../../public/fonts/NotoSansKhmer-Variable.ttf",
   variable: "--font-khmer-sans",
-  subsets: ["khmer"],
-  weight: ["400", "500", "600", "700"],
+  weight: "100 900",
+  display: "swap",
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,12 +21,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title:
       lang === "km"
-        ? "GreenBus | កក់សំបុត្រឡានក្រុងតាមអនឡាញ"
-        : "GreenBus | Book Bus Tickets Online",
+        ? "cambobus | កក់សំបុត្រឡានក្រុងតាមអនឡាញ"
+        : lang === "zh"
+          ? "cambobus | 在线预订巴士车票"
+          : "cambobus | Book Bus Tickets Online",
     description:
       lang === "km"
         ? "កក់សំបុត្រឡានក្រុងតាមអនឡាញក្នុងកម្ពុជា។ ប្រៀបធៀបក្រុមហ៊ុន ជ្រើសកៅអី និងបង់ប្រាក់ដោយសុវត្ថិភាព។"
-        : "Book bus tickets online across Cambodia. Compare operators, pick seats and pay securely — instant M-ticket by email.",
+        : lang === "zh"
+          ? "在柬埔寨在线预订巴士车票。比较运营商、选择座位并安全付款 —— 即时获取电子车票。"
+          : "Book bus tickets online across Cambodia. Compare operators, pick seats and pay securely — instant M-ticket by email.",
   };
 }
 
@@ -44,7 +42,7 @@ export default async function RootLayout({
   return (
     <html
       lang={lang}
-      className={`${geistSans.variable} ${geistMono.variable} ${notoKhmer.variable} h-full antialiased`}
+      className={`${notoKhmer.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-canvas text-ink">
         <LanguageProvider lang={lang}>

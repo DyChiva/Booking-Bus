@@ -31,22 +31,20 @@ export default async function Footer() {
   ];
 
   return (
-    <footer className="mt-16 border-t border-line bg-mist/70">
+    <footer className="mt-16 border-t border-line bg-white/80 backdrop-blur-md">
       <div className="mx-auto grid max-w-6xl gap-12 px-4 py-14 text-sm md:grid-cols-4">
         <div>
-          <div className="flex items-center gap-2.5 text-xl font-extrabold text-brand">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
-              <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="14" rx="2" />
-                <path d="M3 10h18M7 17v3M17 17v3" />
-              </svg>
-            </span>
-            GreenBus
-          </div>
+          <Image
+            src="/logo-crop.png"
+            alt="cambobus"
+            width={1124}
+            height={509}
+            className="h-12 w-auto"
+          />
           <p className="mt-3 leading-relaxed text-ink-soft">{t("footer.description")}</p>
           <p className="mt-4 text-xs text-ink-soft">{t("footer.payments")}:</p>
           <div className="mt-2">
-            <Image src="/khqr.svg" alt="KHQR" width={96} height={44} className="h-9 w-auto" />
+            <Image src="/khqr.png" alt="KHQR" width={96} height={44} className="h-9 w-auto" />
           </div>
         </div>
         <div>
@@ -80,7 +78,7 @@ export default async function Footer() {
           <ul className="space-y-2">
             <li><Link href="/" className="text-ink-soft hover:text-brand">{t("footer.aboutUs")}</Link></li>
             <li><Link href="/" className="text-ink-soft hover:text-brand">{t("footer.contactUs")}</Link></li>
-            <li><Link href="/#faq" className="text-ink-soft hover:text-brand">{t("footer.support")}</Link></li>
+            <li><Link href="/help" className="text-ink-soft hover:text-brand">{t("footer.support")}</Link></li>
             <li><Link href="/" className="text-ink-soft hover:text-brand">{t("footer.terms")}</Link></li>
             <li><Link href="/" className="text-ink-soft hover:text-brand">{t("footer.privacy")}</Link></li>
           </ul>

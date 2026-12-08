@@ -1,43 +1,47 @@
 @import "tailwindcss";
 
 @theme {
-  /* GreenBus design system: natural green + neutral surfaces + dark-green text */
-  --color-brand: #16a34a;
-  --color-brand-dark: #15803d;
-  --color-brand-deep: #0f6b32;
-  --color-brand-soft: #e6f4ea;
-  --color-royal: #14532d;
-  --color-royal-dark: #0f3d21;
-  --color-royal-soft: #eef3ee;
-  --color-gold: #d99a16;
-  --color-gold-soft: #fbf1dc;
-  --color-ink: #0f3d21;
-  --color-ink-soft: #54685c;
-  --color-line: #e3e9e5;
+  /* cambobus design system: LinkedIn-inspired structure, brand from logo (deep blue) */
+  --color-brand: #0756a6;
+  --color-brand-dark: #05509a;
+  --color-brand-deep: #044288;
+  --color-brand-soft: #e9f1fb;
+  --color-royal: #032ea1;
+  --color-royal-dark: #022582;
+  --color-royal-soft: #e7ecfb;
+  --color-gold: #d5960c;
+  --color-gold-soft: #fbf3dd;
+  --color-ink: #191919;
+  --color-ink-soft: #5f5f5f;
+  --color-line: #e0dfdc;
   --color-paper: #ffffff;
-  --color-mist: #eef2ef;
-  --color-canvas: #f7f9f8;
-  --shadow-card: 0 1px 2px rgba(15, 61, 33, 0.05), 0 1px 3px rgba(15, 61, 33, 0.04);
-  --shadow-lift: 0 12px 32px -12px rgba(15, 61, 33, 0.18);
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-khmer: var(--font-khmer-sans), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-mist: #e9e7e3;
+  --color-canvas: #f3f2ef;
+  --shadow-card: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-lift: 0 4px 12px -2px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+    "Noto Sans", ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+  --font-khmer: var(--font-khmer-sans), var(--font-sans);
 }
 
 :root {
-  --background: #f7f9f8;
-  --foreground: #0f3d21;
+  --background: #f3f2ef;
+  --foreground: #191919;
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image:
+    linear-gradient(rgba(243, 242, 239, 0.88), rgba(243, 242, 239, 0.88)),
+    url("/images/background.jpeg");
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--foreground);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-}
-
-html {
-  scroll-behavior: smooth;
 }
 
 ::-moz-selection {
@@ -57,7 +61,7 @@ html[lang="km"] body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.75rem;
+  border-radius: 0.5rem;
   font-size: 0.9375rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -75,35 +79,34 @@ html[lang="km"] body {
 }
 
 .rb-btn-primary {
-  @apply rb-btn bg-brand px-7 py-3 text-white shadow-sm hover:-translate-y-px hover:shadow-md;
+  @apply rb-btn bg-brand px-7 py-3 text-white shadow-sm hover:bg-brand-dark active:bg-brand-deep;
 }
 
 .rb-btn-outline {
-  @apply rb-btn border border-brand bg-transparent px-7 py-3 text-brand hover:bg-mist;
+  @apply rb-btn bg-transparent px-7 py-3 text-brand hover:bg-mist active:bg-line;
 }
 
 .rb-btn-royal {
-  @apply rb-btn bg-royal px-7 py-3 text-white shadow-sm hover:-translate-y-px hover:shadow-md;
+  @apply rb-btn bg-royal px-7 py-3 text-white shadow-sm hover:bg-royal-dark;
 }
 
 .rb-card {
   background-color: #fff;
   border: 1px solid var(--color-line);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: var(--shadow-card);
   transition: box-shadow 180ms ease, transform 180ms ease;
 }
 
 .rb-input {
   width: 100%;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-line);
-  background-color: #fff;
+  border-radius: 0.5rem;
+  background-color: #f0f2f5;
   padding: 0.75rem 1rem;
   font-size: 0.9375rem;
   color: var(--color-ink);
   outline: none;
-  transition: border-color 150ms ease, box-shadow 150ms ease;
+  transition: box-shadow 150ms ease, background-color 150ms ease;
 }
 
 .rb-input::placeholder {
@@ -112,21 +115,19 @@ html[lang="km"] body {
 }
 
 .rb-input:hover {
-  border-color: #cfd8d2;
+  background-color: #e6e9ed;
 }
 
 .rb-input:focus {
-  border-color: var(--color-brand);
+  background-color: #fff;
   box-shadow: 0 0 0 4px var(--color-brand-soft);
 }
 
 .rb-label {
   display: block;
-  margin-bottom: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--color-ink-soft);
 }
 
@@ -147,7 +148,7 @@ html[lang="km"] body {
 
 select.rb-input {
   appearance: none;
-  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2354685c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235f5f5f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.65rem center;
   padding-right: 2rem;

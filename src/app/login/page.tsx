@@ -4,15 +4,20 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useI18n } from "@/components/LanguageProvider";
+import SocialAuth from "@/components/SocialAuth";
 
 function LoginForm() {
   const { t } = useI18n();
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") ?? "/account";
+  const next = params.get("next") ?? "/bookings";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    params.get("error") === "google" || params.get("error") === "facebook"
+      ? t("authPage.providers.error")
+      : null
+  );
   const [loading, setLoading] = useState(false);
 
   async function submit(e: React.FormEvent) {
@@ -62,6 +67,8 @@ function LoginForm() {
           {t("authPage.login.createAccount")}
         </Link>
       </p>
+
+      <SocialAuth next={next} />
     </div>
   );
 }
